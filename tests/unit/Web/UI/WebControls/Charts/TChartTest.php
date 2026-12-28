@@ -3,7 +3,10 @@
 use Belisoful\Charts\Annotation;
 use Belisoful\Charts\Chart;
 use Belisoful\Charts\ChartType;
+use Belisoful\Charts\ImageFormat;
 use Belisoful\Charts\Limits;
+use Belisoful\Charts\Raster\RasterJob;
+use Belisoful\Charts\Raster\Rasterizer;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Prado\Collections\TList;
@@ -101,6 +104,10 @@ class TChartTest extends TestCase
 		$this->assertNull($chart->getValueDecimals());
 		$this->assertNull($chart->getFontFile());
 		$this->assertEquals(new Limits(), $chart->getLimits());
+		$this->assertSame('Auto', $chart->getRasterizer());
+		$this->assertSame(1, $chart->getImageScale());
+		$this->assertSame(90, $chart->getImageQuality());
+		$this->assertNull($chart->getCustomRasterizer());
 	}
 
 	public static function textProperties(): array
@@ -149,6 +156,10 @@ class TChartTest extends TestCase
 			['OutputFormat', 'png', 'Png'],
 			['XAxisScale', 'time', 'Time'],
 			['YAxisScale', 'log', 'Log'],
+			['OutputFormat', 'avif', 'Avif'],
+			['Rasterizer', 'imagick', 'Imagick'],
+			['Rasterizer', 'GD', 'Gd'],
+			['Rasterizer', 'auto', 'Auto'],
 		];
 	}
 
@@ -535,6 +546,142 @@ class TChartTest extends TestCase
 
 		$chart->setDescription('');
 		$this->assertStringContainsString('alt="Sales"', $this->render($chart));
+	}
+
+	/**
+	 * @return Rasterizer a rasterizer that keeps the job it was given and returns the smallest PNG there is
+	 */
+	private static function recordingRasterizer(): Rasterizer
+	{
+		return new class () implements Rasterizer {
+			public ?RasterJob $job = null;
+
+			public function name(): string
+			{
+				return 'recording';
+			}
+
+			public function isAvailable(): bool
+			{
+				return true;
+			}
+
+			public function supports(ImageFormat $format): bool
+			{
+				return $format === ImageFormat::Png;
+			}
+
+			public function rasterize(RasterJob $job): string
+			{
+				$this->job = $job;
+				return "\x89PNG\r\n\x1A\n\0\0\0\rIHDR\0\0\0\1\0\0\0\1\x08\x06\0\0\0\x1F\x15\xC4\x89\0\0\0\rIDATx\x9Cc\xF8\xFF\xFF?\0\x05\xFE\x02\xFE\xA75\x81\x84\0\0\0\0IEND\xAEB`\x82";
+			}
+		};
+	}
+
+	public function testImageScaleAndQualityAreCoercedAndBounded()
+	{
+		$chart = new TChart();
+		$chart->setImageScale('2');
+		$chart->setImageQuality('60');
+		$this->assertSame(2, $chart->getImageScale());
+		$this->assertSame(60, $chart->getImageQuality());
+		foreach ([['ImageScale', 0], ['ImageScale', 5], ['ImageScale', '-1'], ['ImageQuality', 0], ['ImageQuality', '101']] as [$property, $value]) {
+			try {
+				$chart->{'set' . $property}($value);
+				$this->fail("{$property} took {$value}");
+			} catch (TInvalidDataValueException $e) {
+				$this->assertSame('chart_invalid', $e->getErrorCode());
+			}
+		}
+		$this->assertSame(2, $chart->getImageScale());
+		$this->assertSame(60, $chart->getImageQuality());
+	}
+
+	public function testACustomRasterizerDrawsTheImageAndIsNeverInViewState()
+	{
+		$chart = self::bound();
+		$rasterizer = self::recordingRasterizer();
+		$chart->setOutputFormat('Png');
+		$chart->setImageScale(3);
+		$chart->setImageQuality(55);
+		$chart->setRasterizer('Imagick');
+		$chart->setCustomRasterizer($rasterizer);
+		$this->assertSame($rasterizer, $chart->getCustomRasterizer());
+		$this->assertNull($chart->getViewState('CustomRasterizer'));
+		$this->assertSame('Imagick', $chart->getViewState('Rasterizer'));
+		$html = $this->render($chart);
+		$image = $this->assertInert($html)->getElementsByTagName('img')->item(0);
+		$this->assertStringStartsWith('data:image/png;base64,iVBOR', $image->getAttribute('src'));
+		// The image has three times the pixels and is still laid out at the chart's size.
+		$this->assertSame('640', $image->getAttribute('width'));
+		$this->assertSame([640, 400, 3, 55, ImageFormat::Png], [$rasterizer->job->width, $rasterizer->job->height, $rasterizer->job->scale, $rasterizer->job->quality, $rasterizer->job->format]);
+		// It cannot write JPEG, and says so the PRADO way.
+		$chart->setOutputFormat('Jpeg');
+		try {
+			$this->render($chart);
+			$this->fail('A format the rasterizer cannot write was drawn.');
+		} catch (TConfigurationException $e) {
+			$this->assertSame('chart_render_failed', $e->getErrorCode());
+		}
+		$chart->setCustomRasterizer(null);
+		$this->assertNull($chart->getCustomRasterizer());
+	}
+
+	public static function namedRasterizers(): array
+	{
+		return [['Gd', 'gd'], ['Imagick', 'imagick']];
+	}
+
+	#[DataProvider('namedRasterizers')]
+	public function testTheRasterizerPropertyNamesTheExtensionThatDraws(string $name, string $extension)
+	{
+		$chart = self::bound();
+		$chart->setOutputFormat('Png');
+		$chart->setRasterizer($name);
+		if (extension_loaded($extension)) {
+			try {
+				$this->assertStringContainsString('src="data:image/png;base64,iVBOR', $this->render($chart));
+			} catch (TConfigurationException $e) {
+				// ImageMagick on a machine with no font at all cannot draw text, and says so.
+				$this->assertSame('imagick', $extension);
+				$this->assertSame('chart_render_failed', $e->getErrorCode());
+			}
+			return;
+		}
+		try {
+			$this->render($chart);
+			$this->fail('An extension that is not loaded drew a chart.');
+		} catch (TConfigurationException $e) {
+			$this->assertSame('chart_render_failed', $e->getErrorCode());
+		}
+	}
+
+	public static function forgedRasterState(): array
+	{
+		return [
+			'rasterizer names a class' => ['Rasterizer', 'CommandRasterizer'],
+			'rasterizer names a constant' => ['Rasterizer', 'PHP_BINARY'],
+			'rasterizer is not text' => ['Rasterizer', ['Gd']],
+			'scale is not a number' => ['ImageScale', 'huge'],
+			'scale is out of range' => ['ImageScale', 400],
+			'quality is not a number' => ['ImageQuality', []],
+		];
+	}
+
+	#[DataProvider('forgedRasterState')]
+	public function testForgedRasterStateIsRefused(string $key, mixed $value)
+	{
+		$chart = self::bound();
+		$chart->setOutputFormat('Png');
+		$chart->setCustomRasterizer($key === 'Rasterizer' ? null : self::recordingRasterizer());
+		$chart->setViewState($key, $value);
+		try {
+			$this->render($chart);
+			$this->fail('Forged state was drawn.');
+		} catch (TInvalidDataValueException $e) {
+			$this->assertContains($e->getErrorCode(), ['chart_state_invalid', 'chart_invalid']);
+		}
 	}
 
 	public function testFontFileIsNeverInViewStateAndABadOneIsRefused()

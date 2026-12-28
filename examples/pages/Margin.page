@@ -1,0 +1,5 @@
+<com:TChart ChartType="Bar" Title="Units sold and margin" Categories="Jan, Feb, Mar, Apr, May, Jun"
+	YAxisTitle="Units" Y2AxisTitle="Margin %" Theme="dark" Animated="true">
+	<com:TChartSeries Name="Units" Values="120, 150, 90, 220, 180, 250" />
+	<com:TChartSeries Name="Margin" Values="12, 15, 9, 22, 18, 25" SeriesType="Line" SecondaryAxis="true" Color="#F0E442" />
+</com:TChart>

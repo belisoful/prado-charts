@@ -25,4 +25,5 @@ class TChartOutputFormat extends \Prado\TEnumerable
 	public const Jpeg = 'jpeg';
 	public const Webp = 'webp';
 	public const Gif = 'gif';
+	public const Avif = 'avif';
 }

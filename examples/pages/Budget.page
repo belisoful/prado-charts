@@ -1,0 +1,3 @@
+<com:TChart ChartType="Donut" Title="Budget" Categories="Rent, Food, Transport, Savings, Fun" LegendPosition="Right">
+	<com:TChartSeries Name="Spending" Values="1200, 600, 300, 500, 250" />
+</com:TChart>

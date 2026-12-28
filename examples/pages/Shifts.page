@@ -1,0 +1,4 @@
+<com:TChart ChartType="Bar" ChartWidth="380" ChartHeight="266" Title="Output per shift"
+	Categories="Early, Day, Late, Night" YAxisMin="95" YAxisMax="105">
+	<com:TChartSeries Name="Units" Values="98, 101, 97, 103" />
+</com:TChart>

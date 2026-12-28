@@ -1,0 +1,4 @@
+<com:TChart ID="Sales" ChartType="Bar" Title="Sales by month" CategoryField="month" ShowValues="true">
+	<com:TChartSeries Name="Units" ValueField="units" />
+	<com:TChartSeries Name="Returns" ValueField="returns" />
+</com:TChart>

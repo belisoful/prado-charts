@@ -1,7 +1,9 @@
 # Kept out of the archives Composer installs (`--prefer-dist`) and GitHub's release
 # downloads: an installed package needs src/, config/ and its licence, not the test
-# suite or the CI and tool configuration.  A clone still has everything.
+# suite, the examples and their pictures, or the CI and tool configuration.  A clone still has everything.
 /.github              export-ignore
+/docs                 export-ignore
+/examples             export-ignore
 /tests                export-ignore
 /.gitattributes       export-ignore
 /.gitignore           export-ignore

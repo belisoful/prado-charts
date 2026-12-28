@@ -19,6 +19,8 @@ use Belisoful\Charts\Exception\RenderException;
 use Belisoful\Charts\ImageFormat;
 use Belisoful\Charts\LegendPosition;
 use Belisoful\Charts\Limits;
+use Belisoful\Charts\Raster\Rasterizer;
+use Belisoful\Charts\Raster\Rasterizers;
 use Belisoful\Charts\ScaleType;
 use Belisoful\Charts\Series;
 use Belisoful\Charts\Stacking;
@@ -87,6 +89,10 @@ use Prado\Web\UI\WebControls\TDataBoundControl;
  * - <b>Animated</b>, boolean: whether the SVG plays an entrance animation.
  * - <b>Responsive</b>, boolean: whether the SVG scales to its container.
  * - <b>OutputFormat</b>, {@see TChartOutputFormat}. Defaults to Svg.
+ * - <b>Rasterizer</b>, {@see TChartRasterizer}: what draws a raster format.
+ *   Defaults to Auto, which uses what the PHP process has. <b>ImageScale</b>,
+ *   1 to 4: how many pixels each unit of the chart's size becomes.
+ *   <b>ImageQuality</b>, 1 to 100, for JPEG, WebP and AVIF.
  * - <b>StrictLimits</b>, boolean: holds the chart to php-charts's limits for
  *   untrusted input. Defaults to false.
  * - <b>ZeroBaseline</b>, <b>ProportionalArea</b>, <b>BreakAtGaps</b>,
@@ -109,6 +115,9 @@ class TChart extends TDataBoundControl
 
 	/** @var null|string the font file raster output draws text with */
 	private ?string $_fontFile = null;
+
+	/** @var null|Rasterizer the rasterizer set in code, which wins over the Rasterizer property */
+	private ?Rasterizer $_customRasterizer = null;
 
 	/** @var list<string> what the last rendering left out or overrode */
 	private array $_warnings = [];
@@ -419,6 +428,65 @@ class TChart extends TDataBoundControl
 	public function setOutputFormat($value)
 	{
 		$this->setViewState('OutputFormat', TPropertyValue::ensureEnum($value, TChartOutputFormat::class), 'Svg');
+	}
+
+	/**
+	 * @return string what draws a raster format, a {@see TChartRasterizer} name. Defaults to Auto.
+	 */
+	public function getRasterizer()
+	{
+		return $this->getViewState('Rasterizer', 'Auto');
+	}
+
+	/**
+	 * @param string $value what draws a raster format, a {@see TChartRasterizer} name: Auto for whatever the PHP process has, or Gd or Imagick for that one
+	 * @throws TInvalidDataValueException if the value is not a rasterizer
+	 */
+	public function setRasterizer($value)
+	{
+		$this->setViewState('Rasterizer', TPropertyValue::ensureEnum($value, TChartRasterizer::class), 'Auto');
+	}
+
+	/**
+	 * @return int how many pixels each unit of the chart's size becomes in a raster image. Defaults to 1.
+	 */
+	public function getImageScale()
+	{
+		return $this->getViewState('ImageScale', 1);
+	}
+
+	/**
+	 * @param int|string $value how many pixels each unit of the chart's size becomes in a raster image, from 1 to 4; 2 suits high-density screens. The image is still laid out at the chart's size.
+	 * @throws TInvalidDataValueException if the value is not from 1 to 4
+	 */
+	public function setImageScale($value)
+	{
+		$value = TPropertyValue::ensureInteger($value);
+		if ($value < 1 || $value > 4) {
+			throw new TInvalidDataValueException('chart_invalid', 'An image scale is from 1 to 4.');
+		}
+		$this->setViewState('ImageScale', $value, 1);
+	}
+
+	/**
+	 * @return int the quality of a JPEG, WebP or AVIF image. Defaults to 90.
+	 */
+	public function getImageQuality()
+	{
+		return $this->getViewState('ImageQuality', 90);
+	}
+
+	/**
+	 * @param int|string $value the quality of a JPEG, WebP or AVIF image, from 1 to 100
+	 * @throws TInvalidDataValueException if the value is not from 1 to 100
+	 */
+	public function setImageQuality($value)
+	{
+		$value = TPropertyValue::ensureInteger($value);
+		if ($value < 1 || $value > 100) {
+			throw new TInvalidDataValueException('chart_invalid', 'An image quality is from 1 to 100.');
+		}
+		$this->setViewState('ImageQuality', $value, 90);
 	}
 
 	/**
@@ -903,17 +971,41 @@ class TChart extends TDataBoundControl
 
 	/**
 	 * Sets the TrueType or OpenType font raster output draws its text with;
-	 * without one, GD's built-in fonts are used, which cover ASCII only.
+	 * without one, a sans-serif font the operating system installed is used.
 	 *
 	 * This is a path on the server and belongs in code or configuration. It
 	 * is deliberately not kept in view state, so nothing a browser sends back
 	 * can ever name a file for the server to open.
 	 *
-	 * @param null|string $path the path of the font file, or null for the built-in fonts
+	 * @param null|string $path the path of the font file, or null for a system font
 	 */
 	public function setFontFile(?string $path): void
 	{
 		$this->_fontFile = $path;
+	}
+
+	/**
+	 * @return null|Rasterizer the rasterizer set in code, or null when the Rasterizer property chooses
+	 */
+	public function getCustomRasterizer(): ?Rasterizer
+	{
+		return $this->_customRasterizer;
+	}
+
+	/**
+	 * Sets a rasterizer of the application's own to draw raster output with,
+	 * in place of the one the <b>Rasterizer</b> property names: a
+	 * {@see \Belisoful\Charts\Raster\CommandRasterizer}, say, or any other
+	 * implementation of php-charts's Rasterizer interface.
+	 *
+	 * A rasterizer is code, and may start a program. It is deliberately not
+	 * kept in view state, so it must be set on every request.
+	 *
+	 * @param null|Rasterizer $rasterizer the rasterizer, or null to go back to the Rasterizer property
+	 */
+	public function setCustomRasterizer(?Rasterizer $rasterizer): void
+	{
+		$this->_customRasterizer = $rasterizer;
 	}
 
 	/**
@@ -1058,7 +1150,7 @@ class TChart extends TDataBoundControl
 			if ($format === ImageFormat::Svg) {
 				$writer->write($chart->toSvg());
 			} else {
-				$writer->addAttribute('src', $chart->toDataUri($format, $this->_fontFile));
+				$writer->addAttribute('src', $chart->toDataUri($format, $this->_fontFile, $this->getImageQuality(), $this->getImageScale(), $this->rasterizer()));
 				// THtmlWriter encodes <, > and " in an attribute but leaves & alone, so a
 				// description such as "R&copy" would be read as an entity. Encode it here.
 				$writer->addAttribute('alt', str_replace('&', '&amp;', $chart->getDescription() !== '' ? $chart->getDescription() : $chart->getTitle()));
@@ -1071,6 +1163,10 @@ class TChart extends TDataBoundControl
 			throw new TConfigurationException('chart_render_failed', $e->getMessage());
 		} catch (ChartException $e) {
 			throw new TInvalidDataValueException('chart_invalid', $e->getMessage());
+		} catch (\TypeError) {
+			// ImageScale and ImageQuality are kept as integers by their setters, so a
+			// wrong type here is view state that did not come from them.
+			throw new TInvalidDataValueException('chart_state_invalid');
 		}
 		$this->_warnings = $chart->getWarnings();
 	}
@@ -1135,6 +1231,19 @@ class TChart extends TDataBoundControl
 	private static function split(string $list): array
 	{
 		return array_values(array_filter(array_map(trim(...), preg_split('/,(?![^(]*\))/', $list) ?: []), static fn (string $item): bool => $item !== ''));
+	}
+
+	/**
+	 * @throws TInvalidDataValueException if the Rasterizer property does not hold a {@see TChartRasterizer} name
+	 * @return null|Rasterizer what draws raster output: the rasterizer set in code, else the one the Rasterizer property names, or null to leave the choice to php-charts
+	 */
+	private function rasterizer(): ?Rasterizer
+	{
+		if ($this->_customRasterizer !== null) {
+			return $this->_customRasterizer;
+		}
+		$name = self::value(TChartRasterizer::class, $this->getRasterizer());
+		return $name === TChartRasterizer::Auto ? null : Rasterizers::named($name);
 	}
 
 	/**

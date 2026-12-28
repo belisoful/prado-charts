@@ -1,0 +1,4 @@
+<com:TChart ID="Temperature" ChartType="Line" Title="Temperature" XAxisScale="Time" YAxisTitle="°C" Smooth="true">
+	<com:TChartSeries Name="Outside" XField="measured_at" ValueField="celsius" />
+	<com:TChartSeries Name="Inside" XField="measured_at" ValueField="indoors" Dash="6, 4" />
+</com:TChart>

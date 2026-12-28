@@ -45,10 +45,14 @@ jobs:
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: ${{ matrix.php-versions }}
-          extensions: ctype, dom, gd, intl, json, mbstring, pcre, simplexml, spl
+          extensions: ctype, dom, gd, imagick, intl, json, mbstring, pcre, simplexml, spl
           tools: cs2pr:1.8.7
           # One job measures coverage: the oldest supported PHP.
           coverage: ${{ matrix.php-versions == '8.3' && 'pcov' || 'none' }}
+
+      # The rasterizers draw text with a font the system installed; make sure there is one.
+      - name: Install a font
+        run: sudo apt-get install -y --no-install-recommends fonts-dejavu-core
 
       - name: Validate composer.json
         run: composer validate --strict
@@ -72,8 +76,8 @@ jobs:
       - name: Validate code syntax using php-cs-fixer
         run: vendor/bin/php-cs-fixer fix -vvv --dry-run --using-cache=no --allow-unsupported-php-version=yes --format=checkstyle | cs2pr
 
-      - name: Validate test syntax using php-cs-fixer
-        run: vendor/bin/php-cs-fixer fix tests -vvv --dry-run --using-cache=no --allow-unsupported-php-version=yes --format=checkstyle | cs2pr
+      - name: Validate test and example syntax using php-cs-fixer
+        run: vendor/bin/php-cs-fixer fix tests examples -vvv --dry-run --using-cache=no --allow-unsupported-php-version=yes --format=checkstyle | cs2pr
 
       - name: Validate code using phpstan
         run: vendor/bin/phpstan analyse --error-format=checkstyle | cs2pr

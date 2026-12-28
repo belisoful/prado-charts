@@ -8,7 +8,9 @@ use Belisoful\Charts\Stacking;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Prado\Web\UI\WebControls\Charts\TChartLegendPosition;
+use Belisoful\Charts\Raster\Rasterizers;
 use Prado\Web\UI\WebControls\Charts\TChartOutputFormat;
+use Prado\Web\UI\WebControls\Charts\TChartRasterizer;
 use Prado\Web\UI\WebControls\Charts\TChartScaleType;
 use Prado\Web\UI\WebControls\Charts\TChartStacking;
 use Prado\Web\UI\WebControls\Charts\TChartType;
@@ -42,6 +44,23 @@ class TChartEnumerablesTest extends TestCase
 		foreach ($constants as $name => $value) {
 			$this->assertMatchesRegularExpression('/^[A-Z][A-Za-z0-9]*$/', $name);
 			$this->assertSame(strtolower($name), str_replace('-', '', $enum::from($value)->value));
+		}
+	}
+
+	public function testRasterizerNamesAreTheLibrarysOwn()
+	{
+		$constants = (new ReflectionClass(TChartRasterizer::class))->getConstants();
+		$this->assertSame('auto', $constants['Auto']);
+		unset($constants['Auto']);
+		Rasterizers::reset();
+		$names = array_map(static fn ($rasterizer): string => $rasterizer->name(), Rasterizers::all());
+		sort($names);
+		$mine = array_values($constants);
+		sort($mine);
+		$this->assertSame($names, $mine);
+		foreach ($constants as $name => $value) {
+			$this->assertSame(strtolower($name), $value);
+			$this->assertSame($value, Rasterizers::named($value)->name());
 		}
 	}
 

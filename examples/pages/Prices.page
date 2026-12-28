@@ -1,0 +1,3 @@
+<com:TChart ID="Prices" ChartType="Candlestick" Title="ACME, daily" CategoryField="day" ValuePrefix="$">
+	<com:TChartSeries Name="ACME" OpenField="open" HighField="high" LowField="low" CloseField="close" />
+</com:TChart>

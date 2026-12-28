@@ -1,0 +1,4 @@
+<com:TChart ID="Load" ChartType="Area" Title="Processor load" Categories="09:00, 10:00, 11:00, 12:00, 13:00, 14:00"
+	YAxisMin="0" YAxisMax="100" OnChartCreated="decorate">
+	<com:TChartSeries Name="web-1" Values="35, 48, 91, 77, 52, 40" />
+</com:TChart>

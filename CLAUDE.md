@@ -29,7 +29,15 @@ a data-bound web control that draws charts as inline SVG (or a raster `<img>`), 
   view state.
 - The enumerables (`TChartType`, `TChartStacking`, `TChartLegendPosition`,
   `TChartScaleType`, `TChartOutputFormat`) mirror php-charts's enums: each constant's value
-  is the library's case value. `TChartEnumerablesTest` fails when the two drift apart.
+  is the library's case value. `TChartRasterizer` holds `Auto` and the names of the
+  rasterizers php-charts chooses from. `TChartEnumerablesTest` fails when any of them
+  drifts from the library.
+- `examples/pages/*.page` (and the page class of the same name, when the page has code) are
+  the README's examples. `examples/Examples.php` runs each through PRADO's template parser,
+  with the short names of `config/classMap.json`, writes the SVG it draws into
+  `docs/examples/` and writes the marked parts of `README.md`. Run `php examples/build.php`
+  after changing a page or anything that changes drawing; `ExamplesTest` fails when the
+  pictures or the README are stale.
 - Optional booleans and numbers are tri-state: `null` and `''` both mean "unset".
 - php-charts is read from `../php-charts` through a Composer path repository until it is
   published. Clone both side by side. When the library is on Packagist, remove the path
@@ -39,8 +47,9 @@ a data-bound web control that draws charts as inline SVG (or a raster `<img>`), 
 
 1. **Nothing from a data source goes into view state as an object.** `TChart::plain()`
    reduces every bound value to int, float, string or null.
-2. **`FontFile` and `Limits` set in code are private fields, never view state.** Nothing a
-   browser sends back may name a file or loosen a limit.
+2. **`FontFile`, `Limits` and a custom rasterizer set in code are private fields, never view
+   state.** Nothing a browser sends back may name a file, loosen a limit or choose code to
+   run. The `Rasterizer` property is an enumerable name and nothing else.
 3. **Binding stops at the row limit** rather than reading a data source to its end.
 4. **What php-charts refuses surfaces as a PRADO exception** with a key from
    `config/errorMessages.txt` (`chart_invalid`, `chart_render_failed`, `chart_data_limit`,

@@ -1,0 +1,2 @@
+<com:TChart ID="Regions" ChartType="Bar" Stacking="Stacked" Title="Units by region"
+	CategoryField="month" SeriesField="region" ValueField="units" />
