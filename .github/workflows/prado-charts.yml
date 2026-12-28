@@ -76,8 +76,10 @@ jobs:
       - name: Validate code syntax using php-cs-fixer
         run: vendor/bin/php-cs-fixer fix -vvv --dry-run --using-cache=no --allow-unsupported-php-version=yes --format=checkstyle | cs2pr
 
-      - name: Validate test and example syntax using php-cs-fixer
-        run: vendor/bin/php-cs-fixer fix tests examples -vvv --dry-run --using-cache=no --allow-unsupported-php-version=yes --format=checkstyle | cs2pr
+      # The run above covers src and examples; the configuration leaves tests out, so they
+      # are named here. One path only: php-cs-fixer refuses several without --config.
+      - name: Validate test syntax using php-cs-fixer
+        run: vendor/bin/php-cs-fixer fix tests -vvv --dry-run --using-cache=no --allow-unsupported-php-version=yes --format=checkstyle | cs2pr
 
       - name: Validate code using phpstan
         run: vendor/bin/phpstan analyse --error-format=checkstyle | cs2pr
