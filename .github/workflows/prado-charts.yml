@@ -1,0 +1,91 @@
+name: PRADO Charts Extension
+# Pushes run CI on main only. A pull request's branch is tested by its pull_request event.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+# The token the jobs run with can read the repository and nothing else. The actions are
+# pinned to the commit of a release, which Dependabot moves on; a tag can be moved under us.
+permissions:
+  contents: read
+
+jobs:
+  composerext:
+    name: Charts (PHP ${{ matrix.php-versions }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    strategy:
+      fail-fast: false
+      matrix:
+        php-versions: ['8.3', '8.4', '8.5', '8.6']
+
+    defaults:
+      run:
+        working-directory: prado-charts
+
+    steps:
+      - name: Checkout extension
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false   # nothing here pushes, so no token stays in the checkout
+          path: prado-charts
+
+      # composer.json reads php-charts from a checkout beside this one until the library is
+      # on Packagist. When it is, the path repository and this step both go.
+      - name: Checkout php-charts beside it
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          repository: belisoful/php-charts
+          path: php-charts
+
+      - name: Setup PHP, with composer and extensions
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php-versions }}
+          extensions: ctype, dom, gd, intl, json, mbstring, pcre, simplexml, spl
+          tools: cs2pr:1.8.7
+          # One job measures coverage: the oldest supported PHP.
+          coverage: ${{ matrix.php-versions == '8.3' && 'pcov' || 'none' }}
+
+      - name: Validate composer.json
+        run: composer validate --strict
+
+      - name: Get composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
+
+      - name: Cache dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-php${{ matrix.php-versions }}-composer-${{ hashFiles('prado-charts/composer.json') }}
+          restore-keys: ${{ runner.os }}-php${{ matrix.php-versions }}-composer-
+
+      - name: Install Composer dependencies
+        run: composer install --no-progress --prefer-dist --optimize-autoloader
+
+      # php-cs-fixer refuses to run on a PHP newer than the last it names as supported.
+      # The option lets it run; it changes nothing on a version it supports.
+      - name: Validate code syntax using php-cs-fixer
+        run: vendor/bin/php-cs-fixer fix -vvv --dry-run --using-cache=no --allow-unsupported-php-version=yes --format=checkstyle | cs2pr
+
+      - name: Validate test syntax using php-cs-fixer
+        run: vendor/bin/php-cs-fixer fix tests -vvv --dry-run --using-cache=no --allow-unsupported-php-version=yes --format=checkstyle | cs2pr
+
+      - name: Validate code using phpstan
+        run: vendor/bin/phpstan analyse --error-format=checkstyle | cs2pr
+
+      - name: Run Unit Tests
+        if: ${{ matrix.php-versions != '8.3' }}
+        run: composer unittest
+
+      - name: Run Unit Tests with coverage
+        if: ${{ matrix.php-versions == '8.3' }}
+        run: vendor/bin/phpunit --testsuite unit --coverage-clover build/logs/clover.xml
+
+      - name: Enforce coverage
+        if: ${{ matrix.php-versions == '8.3' }}
+        run: php tests/test_tools/coverage-gate.php build/logs/clover.xml

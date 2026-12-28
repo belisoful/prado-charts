@@ -1,0 +1,6 @@
+
+chart_series_field_invalid		= TChartSeries has no field property named '{0}'.
+chart_data_limit				= The data source of a TChart holds more than the {0} rows its limits allow.
+chart_invalid					= The chart could not be built: {0}
+chart_render_failed				= The chart could not be rendered: {0}
+chart_state_invalid				= The state kept for a TChart is not what the control stored.

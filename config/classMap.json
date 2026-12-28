@@ -1,0 +1,10 @@
+{
+	"TChart": "Prado\\Web\\UI\\WebControls\\Charts\\TChart",
+	"TChartEventParameter": "Prado\\Web\\UI\\WebControls\\Charts\\TChartEventParameter",
+	"TChartLegendPosition": "Prado\\Web\\UI\\WebControls\\Charts\\TChartLegendPosition",
+	"TChartOutputFormat": "Prado\\Web\\UI\\WebControls\\Charts\\TChartOutputFormat",
+	"TChartScaleType": "Prado\\Web\\UI\\WebControls\\Charts\\TChartScaleType",
+	"TChartSeries": "Prado\\Web\\UI\\WebControls\\Charts\\TChartSeries",
+	"TChartStacking": "Prado\\Web\\UI\\WebControls\\Charts\\TChartStacking",
+	"TChartType": "Prado\\Web\\UI\\WebControls\\Charts\\TChartType"
+}

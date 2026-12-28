@@ -1,0 +1,74 @@
+{
+	"name": "belisoful/prado-charts",
+	"type": "prado4-extension",
+	"description": "Chart controls for the PRADO PHP framework, wrapping belisoful/php-charts: a data-bound TChart web control that renders line, area, bar, scatter, bubble, pie, donut, radar, polar-area, candlestick, OHLC, box plot, histogram, waterfall, heatmap, gauge, funnel, treemap and sparkline charts as inline, script-free SVG (optionally animated) or as a PNG/JPEG/WebP/GIF image, bound to any PRADO data source through DataSource/dataBind() with TChartSeries children naming the fields.",
+	"keywords": [
+		"prado",
+		"framework",
+		"chart",
+		"charts",
+		"graph",
+		"svg",
+		"webcontrol",
+		"control",
+		"databound",
+		"extension"
+	],
+	"homepage": "https://github.com/belisoful/prado-charts",
+	"license": "BSD-3-Clause",
+	"authors": [
+		{
+			"name": "Brad Anderson",
+			"email": "belisoful@icloud.com",
+			"role": "Developer",
+			"homepage": "https://github.com/belisoful"
+		}
+	],
+	"autoload": {
+		"psr-4": {
+			"Prado\\": "src"
+		}
+	},
+	"repositories": [
+		{
+			"type": "path",
+			"url": "../php-charts",
+			"options": {
+				"symlink": true,
+				"versions": {
+					"belisoful/php-charts": "0.1.0"
+				}
+			}
+		},
+		{
+			"type": "composer",
+			"url": "https://asset-packagist.org"
+		}
+	],
+	"require": {
+		"php": ">=8.3.0",
+		"belisoful/php-charts": "^0.1"
+	},
+	"require-dev": {
+		"pradosoft/prado": "^4.4@dev",
+		"phpunit/phpunit": "^10",
+		"friendsofphp/php-cs-fixer": "^3.94",
+		"phpstan/phpstan": "^2.1"
+	},
+	"minimum-stability": "dev",
+	"prefer-stable": true,
+	"config": {
+		"platform": {
+			"php": "8.3.0"
+		}
+	},
+	"scripts": {
+		"unittest": "vendor/bin/phpunit --testsuite unit"
+	},
+	"extra": {
+		"prado": {
+			"error-messages": "config/errorMessages.txt",
+			"class-map": "config/classMap.json"
+		}
+	}
+}
