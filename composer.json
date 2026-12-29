@@ -31,14 +31,8 @@
 	},
 	"repositories": [
 		{
-			"type": "path",
-			"url": "../php-charts",
-			"options": {
-				"symlink": true,
-				"versions": {
-					"belisoful/php-charts": "0.1.0"
-				}
-			}
+			"type": "vcs",
+			"url": "https://github.com/belisoful/php-charts"
 		},
 		{
 			"type": "composer",

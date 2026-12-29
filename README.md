@@ -402,11 +402,24 @@ To report a vulnerability, see [SECURITY.md](.github/SECURITY.md).
 
 ## Development
 
-php-charts is not yet on Packagist, so `composer.json` reads it from a checkout beside
-this one (`../php-charts`). Clone both into the same folder, then:
+php-charts is not yet on Packagist, so `composer.json` names its GitHub repository and
+Composer installs the head of its `main` branch:
 
 ```bash
 composer install
+```
+
+To work on both at once, put a link to your php-charts checkout in place of the installed
+copy (here, a checkout beside this one):
+
+```bash
+rm -rf vendor/belisoful/php-charts && ln -s ../../../php-charts vendor/belisoful/php-charts
+```
+
+This puts the installed copy back:
+
+```bash
+composer reinstall belisoful/php-charts
 ```
 
 ```bash

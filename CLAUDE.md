@@ -39,9 +39,12 @@ a data-bound web control that draws charts as inline SVG (or a raster `<img>`), 
   after changing a page or anything that changes drawing; `ExamplesTest` fails when the
   pictures or the README are stale.
 - Optional booleans and numbers are tri-state: `null` and `''` both mean "unset".
-- php-charts is read from `../php-charts` through a Composer path repository until it is
-  published. Clone both side by side. When the library is on Packagist, remove the path
-  repository from `composer.json` and the second checkout from the workflow.
+- php-charts is not on Packagist yet, so `composer.json` names its GitHub repository as a
+  `vcs` repository and Composer installs the head of its `main` branch, which php-charts
+  aliases as `0.1.x-dev`. A change to php-charts reaches this extension only once it is
+  pushed. To try an unpushed change, replace `vendor/belisoful/php-charts` with a link to
+  a local checkout; `composer reinstall belisoful/php-charts` puts the installed copy back.
+  When the library is on Packagist, remove the `vcs` repository from `composer.json`.
 
 ## Invariants
 
